@@ -6,8 +6,10 @@ import {
   FolderKanban,
   Globe,
   Inbox,
+  Mail,
   Percent,
   Plus,
+  Send,
   Sparkles,
   Users,
 } from 'lucide-react';
@@ -98,6 +100,24 @@ export const DesktopDock: React.FC<DesktopDockProps> = ({
       onClick: () => onOpenFolder('modelli_ai'),
       icon: <Sparkles className="w-5 h-5 text-white" strokeWidth={1.8} aria-hidden="true" />,
       bgClass: 'bg-gradient-to-b from-[#3A3D39] to-[#1D1F1C]',
+    },
+    {
+      id: 'dock-gmail',
+      label: 'Gmail',
+      folderId: 'gmail',
+      onClick: () => onOpenFolder('gmail'),
+      icon: <Mail className="w-5 h-5 text-[#5F745C]" strokeWidth={1.9} aria-hidden="true" />,
+      bgClass: 'bg-gradient-to-b from-[#FFFFFF] to-[#F0F2EE] ring-1 ring-black/10',
+      hideOnMobile: true,
+    },
+    {
+      id: 'dock-telegram',
+      label: 'Telegram',
+      folderId: 'telegram',
+      onClick: () => onOpenFolder('telegram'),
+      icon: <Send className="w-5 h-5 text-[#5F745C]" strokeWidth={1.9} aria-hidden="true" />,
+      bgClass: 'bg-gradient-to-b from-[#F6F9F5] to-[#DFEAE0] ring-1 ring-black/10',
+      hideOnMobile: true,
     },
   ];
 

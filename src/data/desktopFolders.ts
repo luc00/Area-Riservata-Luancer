@@ -6,6 +6,8 @@ export type DesktopFolderId =
   | 'contratti'
   | 'agenda'
   | 'modelli_ai'
+  | 'gmail'
+  | 'telegram'
   | 'sito_web'
   | 'archivio_info';
 
@@ -13,6 +15,8 @@ export type ThumbnailVariant =
   | 'image'
   | 'clients'
   | 'contracts'
+  | 'gmail'
+  | 'telegram'
   | 'site'
   | 'archive';
 
@@ -40,6 +44,15 @@ export interface SiteExternalLinkItem {
   url: string;
   tag: string;
 }
+
+export const AGENCY_DIRECT_CHANNELS = {
+  gmailEmail: 'luancerandco@gmail.com',
+  gmailLabel: 'LUANCERANDCO@GMAIL.COM',
+  gmailInboxUrl: 'https://mail.google.com/mail/u/0/#inbox',
+  telegramHandle: '@lucas_quixada_pinheiro',
+  telegramDisplayHandle: '@LUCAS_QUIXADA_PINHEIRO',
+  telegramUrl: 'https://t.me/lucas_quixada_pinheiro',
+};
 
 /**
  * CONFIGURAZIONE CENTRALE CARTELLE DESKTOP — LUANCER & CO.
@@ -92,7 +105,7 @@ export const DESKTOP_FOLDERS: DesktopFolderConfig[] = [
     windowTitle: 'ANAGRAFICA CLIENTI',
     description: 'Rubrica contatti completa con chiamata rapida, WhatsApp, email e storico.',
     xPercent: 24,
-    yPercent: 48,
+    yPercent: 46,
     thumbnailType: 'clients',
   },
   {
@@ -101,7 +114,7 @@ export const DESKTOP_FOLDERS: DesktopFolderConfig[] = [
     windowTitle: 'CONTRATTI DIGITALI',
     description: 'Contratti da inviare, inviati e firmati digitalmente collegati ai progetti.',
     xPercent: 43,
-    yPercent: 51,
+    yPercent: 49,
     thumbnailType: 'contracts',
   },
   {
@@ -123,6 +136,24 @@ export const DESKTOP_FOLDERS: DesktopFolderConfig[] = [
     yPercent: 48,
     thumbnailType: 'image',
     imageSrc: '/src/assets/images/folder_thumb_ai_1796377789454.jpg',
+  },
+  {
+    id: 'gmail',
+    label: 'GMAIL',
+    windowTitle: 'GMAIL — LUANCERANDCO@GMAIL.COM',
+    description: 'Accesso diretto a Gmail e invio email rapide ai contatti dello studio.',
+    xPercent: 16,
+    yPercent: 68,
+    thumbnailType: 'gmail',
+  },
+  {
+    id: 'telegram',
+    label: 'TELEGRAM',
+    windowTitle: 'TELEGRAM — @LUCAS_QUIXADA_PINHEIRO',
+    description: 'Profilo diretto Telegram collegato a luancerco.it per risposte rapide.',
+    xPercent: 35,
+    yPercent: 70,
+    thumbnailType: 'telegram',
   },
   {
     id: 'sito_web',

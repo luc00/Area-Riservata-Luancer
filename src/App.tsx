@@ -40,6 +40,10 @@ import { NewRequestModal } from './components/NewRequestModal';
 import { ProjectsView } from './components/ProjectsView';
 import { RequestsView } from './components/RequestsView';
 import {
+  GmailFolderContent,
+  TelegramFolderContent,
+} from './components/DirectChannelsFolders';
+import {
   ArchiveAndInfoFolderContent,
   SiteLinksFolderContent,
 } from './components/SiteAndArchiveFolders';
@@ -488,6 +492,12 @@ export default function App() {
             preselectedRequestId={aiRequestId}
           />
         )}
+
+        {openFolderId === 'gmail' && (
+          <GmailFolderContent requests={store.requests} />
+        )}
+
+        {openFolderId === 'telegram' && <TelegramFolderContent />}
 
         {openFolderId === 'sito_web' && (
           <SiteLinksFolderContent

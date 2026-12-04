@@ -1,5 +1,5 @@
 import React from 'react';
-import { Archive, FileSignature, Globe, Users } from 'lucide-react';
+import { Archive, FileSignature, Globe, Mail, Send, Users } from 'lucide-react';
 import type { DesktopFolderConfig } from '../data/desktopFolders';
 
 interface FolderThumbnailProps {
@@ -38,6 +38,28 @@ export const FolderThumbnail: React.FC<FolderThumbnailProps> = ({ folder, badgeC
           <FileSignature className="w-6 h-6 text-[#A3BAA0]" strokeWidth={1.6} aria-hidden="true" />
           <span className="mt-1 text-[8px] font-semibold uppercase tracking-[0.18em] text-neutral-300">
             FIRME
+          </span>
+        </div>
+      );
+    }
+
+    if (folder.thumbnailType === 'gmail') {
+      return (
+        <div className="w-full h-full bg-white flex flex-col items-center justify-center p-2 text-[#111111]">
+          <Mail className="w-6 h-6 text-[#5F745C]" strokeWidth={1.6} aria-hidden="true" />
+          <span className="mt-1 text-[8px] font-semibold uppercase tracking-[0.18em] text-[#111111]">
+            GMAIL
+          </span>
+        </div>
+      );
+    }
+
+    if (folder.thumbnailType === 'telegram') {
+      return (
+        <div className="w-full h-full bg-gradient-to-br from-[#F6F8F5] to-[#E3EAE1] flex flex-col items-center justify-center p-2 text-[#111111]">
+          <Send className="w-6 h-6 text-[#5F745C]" strokeWidth={1.7} aria-hidden="true" />
+          <span className="mt-1 text-[8px] font-semibold uppercase tracking-[0.14em] text-[#3E4F3C]">
+            @LUCAS
           </span>
         </div>
       );
