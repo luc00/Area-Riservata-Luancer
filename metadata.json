@@ -1,0 +1,8 @@
+{
+  "name": "LUANCER & CO. — Area Riservata",
+  "description": "Area Riservata gestionale mobile-first e PWA per LUANCER & CO.: gestione richieste, sconti sui pacchetti, progetti, clienti, contratti, agenda e modelli AI.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
