@@ -4,7 +4,7 @@ import { DESKTOP_BACKDROP_IMAGE } from '../data/desktopFolders';
 import { ALLOWED_OWNER_EMAIL, supabase } from '../lib/supabaseClient';
 
 interface AccessGateProps {
-  onAuthenticated: () => void;
+  onAuthenticated: (email: string) => void;
   externalError?: string;
 }
 
@@ -57,7 +57,7 @@ export const AccessGate: React.FC<AccessGateProps> = ({
         return;
       }
 
-      onAuthenticated();
+      onAuthenticated(data.user.email.toLowerCase());
     } catch {
       setError('Errore di connessione durante la verifica delle credenziali. Riprova.');
     } finally {

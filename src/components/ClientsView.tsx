@@ -96,10 +96,12 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                     {client.companyName && (
                       <>
                         <span className="font-medium text-[#3A3D39]">{client.companyName}</span>
-                        <span aria-hidden="true">&middot;</span>
+                        {client.phone && <span aria-hidden="true">&middot;</span>}
                       </>
                     )}
-                    <span className="font-mono-tabular">{client.phone}</span>
+                    {client.phone && (
+                      <span className="font-mono-tabular">{client.phone}</span>
+                    )}
                   </div>
                   <p className="mt-1 text-xs text-[#5B6059] truncate">{client.email}</p>
                   {client.notes && (
@@ -132,27 +134,38 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                 </div>
 
                 {/* Quick Contact Actions */}
-                <div className="grid grid-cols-3 gap-2">
-                  <a
-                    href={`tel:${client.phone.replace(/\s+/g, '')}`}
-                    className="min-h-[44px] px-2 bg-white border border-[#D0D3CE] hover:border-[#111111] text-[11px] font-semibold uppercase tracking-[0.1em] text-[#111111] rounded-[3px] flex items-center justify-center gap-1"
-                  >
-                    <Phone className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Chiama</span>
-                  </a>
+                <div className={client.phone ? 'grid grid-cols-3 gap-2' : 'grid grid-cols-2 gap-2'}>
+                  {client.phone ? (
+                    <>
+                      <a
+                        href={`tel:${client.phone.replace(/\s+/g, '')}`}
+                        className="min-h-[44px] px-2 bg-white border border-[#D0D3CE] hover:border-[#111111] text-[11px] font-semibold uppercase tracking-[0.1em] text-[#111111] rounded-[3px] flex items-center justify-center gap-1"
+                      >
+                        <Phone className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Chiama</span>
+                      </a>
 
-                  <a
-                    href={buildWhatsAppUrl(
-                      client.whatsappPhone,
-                      `Ciao ${client.name}, ti scrivo da LUANCER & CO. per un aggiornamento.`
-                    )}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="min-h-[44px] px-2 bg-white border border-[#D0D3CE] hover:border-[#5F745C] text-[11px] font-semibold uppercase tracking-[0.1em] text-[#111111] rounded-[3px] flex items-center justify-center gap-1"
-                  >
-                    <MessageCircle className="w-3.5 h-3.5 text-[#5F745C]" aria-hidden="true" />
-                    <span>WhatsApp</span>
-                  </a>
+                      <a
+                        href={buildWhatsAppUrl(
+                          client.whatsappPhone,
+                          `Ciao ${client.name}, ti scrivo da LUANCER & CO. per un aggiornamento.`
+                        )}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="min-h-[44px] px-2 bg-white border border-[#D0D3CE] hover:border-[#5F745C] text-[11px] font-semibold uppercase tracking-[0.1em] text-[#111111] rounded-[3px] flex items-center justify-center gap-1"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5 text-[#5F745C]" aria-hidden="true" />
+                        <span>WhatsApp</span>
+                      </a>
+                    </>
+                  ) : (
+                    <a
+                      href={`mailto:${client.email}`}
+                      className="min-h-[44px] px-2 bg-white border border-[#D0D3CE] hover:border-[#111111] text-[11px] font-semibold uppercase tracking-[0.1em] text-[#111111] rounded-[3px] flex items-center justify-center gap-1"
+                    >
+                      <span>Scrivi Email</span>
+                    </a>
+                  )}
 
                   <button
                     type="button"

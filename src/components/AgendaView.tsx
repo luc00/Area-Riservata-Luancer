@@ -29,7 +29,7 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
   const [showAddForm, setShowAddForm] = useState(false);
   const [title, setTitle] = useState('');
   const [clientName, setClientName] = useState('');
-  const [date, setDate] = useState('2026-12-03');
+  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [time, setTime] = useState('16:30');
   const [type, setType] = useState<AgendaEventType>('call_conoscitiva');
 
@@ -115,7 +115,7 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
                 required
                 value={clientName}
                 onChange={(e) => setClientName(e.target.value)}
-                placeholder="Es. Elena Ferraro"
+                placeholder="Nome cliente"
                 className="w-full min-h-[44px] px-3 bg-white border border-[#D0D3CE] rounded-[3px] text-sm"
               />
             </div>
@@ -206,53 +206,62 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
         ))}
       </div>
 
-      <div className="space-y-2.5" data-testid="agenda-list">
-        {sortedEvents.map((ev) => (
-          <div
-            key={ev.id}
-            className={`bg-[#FAFBF9] border border-[#D0D3CE] rounded-[4px] p-4 flex items-start gap-3 transition-opacity ${
-              ev.completed ? 'opacity-65' : ''
-            }`}
-          >
-            <button
-              type="button"
-              onClick={() => onToggleEvent(ev.id)}
-              aria-label={`Segna "${ev.title}" come ${ev.completed ? 'da fare' : 'completato'}`}
-              className={`min-h-[44px] min-w-[44px] flex items-center justify-center border rounded-[3px] shrink-0 cursor-pointer transition-colors ${
-                ev.completed
-                  ? 'bg-[#5F745C] border-[#5F745C] text-white'
-                  : 'bg-white border-[#D0D3CE] hover:border-[#111111] text-transparent'
+      {sortedEvents.length === 0 ? (
+        <div className="bg-[#FAFBF9] border border-[#D0D3CE] rounded-[4px] p-8 text-center">
+          <p className="text-sm font-medium text-[#111111]">Nessun appuntamento in agenda.</p>
+          <p className="text-xs text-[#5B6059] mt-1">
+            Aggiungi una call conoscitiva, scadenza o consegna dal pulsante in alto.
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-2.5" data-testid="agenda-list">
+          {sortedEvents.map((ev) => (
+            <div
+              key={ev.id}
+              className={`bg-[#FAFBF9] border border-[#D0D3CE] rounded-[4px] p-4 flex items-start gap-3 transition-opacity ${
+                ev.completed ? 'opacity-65' : ''
               }`}
             >
-              <Check className="w-4 h-4" />
-            </button>
-
-            <div className="flex-1 min-w-0">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-mono-tabular text-xs font-semibold text-[#111111]">
-                  {ev.date} &middot; {ev.time}
-                </span>
-                <span
-                  className={`px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] rounded-[2px] ${
-                    EVENT_TYPE_STYLE[ev.type]
-                  }`}
-                >
-                  {EVENT_TYPE_LABELS[ev.type]}
-                </span>
-              </div>
-              <h2
-                className={`mt-1 text-sm font-semibold text-[#111111] ${
-                  ev.completed ? 'line-through' : ''
+              <button
+                type="button"
+                onClick={() => onToggleEvent(ev.id)}
+                aria-label={`Segna "${ev.title}" come ${ev.completed ? 'da fare' : 'completato'}`}
+                className={`min-h-[44px] min-w-[44px] flex items-center justify-center border rounded-[3px] shrink-0 cursor-pointer transition-colors ${
+                  ev.completed
+                    ? 'bg-[#5F745C] border-[#5F745C] text-white'
+                    : 'bg-white border-[#D0D3CE] hover:border-[#111111] text-transparent'
                 }`}
               >
-                {ev.title}
-              </h2>
-              <p className="text-xs text-[#5B6059] mt-0.5">{ev.clientName}</p>
-              {ev.notes && <p className="text-xs text-[#3A3D39] mt-1.5">{ev.notes}</p>}
+                <Check className="w-4 h-4" />
+              </button>
+
+              <div className="flex-1 min-w-0">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-mono-tabular text-xs font-semibold text-[#111111]">
+                    {ev.date} &middot; {ev.time}
+                  </span>
+                  <span
+                    className={`px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] rounded-[2px] ${
+                      EVENT_TYPE_STYLE[ev.type]
+                    }`}
+                  >
+                    {EVENT_TYPE_LABELS[ev.type]}
+                  </span>
+                </div>
+                <h2
+                  className={`mt-1 text-sm font-semibold text-[#111111] ${
+                    ev.completed ? 'line-through' : ''
+                  }`}
+                >
+                  {ev.title}
+                </h2>
+                <p className="text-xs text-[#5B6059] mt-0.5">{ev.clientName}</p>
+                {ev.notes && <p className="text-xs text-[#3A3D39] mt-1.5">{ev.notes}</p>}
+              </div>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 };

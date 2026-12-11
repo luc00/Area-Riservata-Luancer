@@ -133,7 +133,10 @@ export function mapSupabaseContactRequest(
   packages: AgencyPackage[],
   incarichi: SupabaseIncaricoRow[] = []
 ): ClientRequest {
-  const matchedPkg = resolvePackageFromServiceName(row.service, packages);
+  const safeEmail = (row.email ?? '').trim();
+  const safeName = (row.name ?? '').trim() || safeEmail || 'Cliente senza nome';
+  const safeService = row.service ? row.service.trim() : '';
+  const matchedPkg = resolvePackageFromServiceName(safeService, packages);
   const appliedPrice = calculateDiscountedPrice(
     matchedPkg.basePrice,
     matchedPkg.discountPercent
@@ -141,16 +144,17 @@ export function mapSupabaseContactRequest(
   const linkedIncarico = incarichi.find(
     (inc) =>
       (inc.contact_request_id && inc.contact_request_id === row.id) ||
-      inc.client_email.toLowerCase() === row.email.toLowerCase()
+      (safeEmail.length > 0 &&
+        (inc.client_email ?? '').trim().toLowerCase() === safeEmail.toLowerCase())
   );
 
   return {
     id: row.id,
-    clientName: row.name,
-    email: row.email,
-    phone: row.phone ?? '',
+    clientName: safeName,
+    email: safeEmail,
+    phone: (row.phone ?? '').trim(),
     packageId: matchedPkg.id,
-    packageName: row.service ? row.service.toUpperCase() : matchedPkg.name,
+    packageName: safeService ? safeService.toUpperCase() : matchedPkg.name,
     appliedPrice:
       linkedIncarico?.agreed_amount_cents
         ? Math.round(linkedIncarico.agreed_amount_cents) / 100
@@ -162,9 +166,24 @@ export function mapSupabaseContactRequest(
     desiredDate: row.desired_date ?? undefined,
     deliveryLink: row.delivery_link ?? undefined,
     notes: row.message ?? '',
-    createdAt: row.created_at,
+    createdAt: row.created_at ?? new Date().toISOString(),
     convertedProjectId: linkedIncarico?.id,
   };
+}
+
+export function mapLocalProjectStatusToIncarico(
+  status: ProjectStatus
+): 'trattativa' | 'revisione' | 'completato' {
+  switch (status) {
+    case 'revisione':
+      return 'revisione';
+    case 'pronto_consegna':
+    case 'consegnato':
+      return 'completato';
+    case 'in_corso':
+    default:
+      return 'trattativa';
+  }
 }
 
 function mapIncaricoStatusToProjectStatus(inc: SupabaseIncaricoRow): ProjectStatus {
@@ -190,20 +209,24 @@ export function mapSupabaseIncaricoToProject(
   inc: SupabaseIncaricoRow,
   packages: AgencyPackage[]
 ): AgencyProject {
-  const pkg = resolvePackageFromServiceName(inc.package_name, packages);
+  const safePackageName = (inc.package_name ?? '').trim();
+  const safeClientName = (inc.client_name ?? '').trim() || 'Cliente';
+  const safeClientEmail = (inc.client_email ?? '').trim();
+  const safeCreatedAt = inc.created_at ?? new Date().toISOString();
+  const pkg = resolvePackageFromServiceName(safePackageName, packages);
   const cents = inc.agreed_amount_cents ?? inc.base_amount_cents ?? pkg.basePrice * 100;
   return {
     id: inc.id,
-    title: `${inc.client_name} — ${inc.package_name.toUpperCase()}`,
-    clientId: inc.client_email.toLowerCase(),
-    clientName: inc.client_name,
-    clientEmail: inc.client_email,
+    title: `${safeClientName} — ${(safePackageName || pkg.name).toUpperCase()}`,
+    clientId: safeClientEmail.toLowerCase() || inc.id,
+    clientName: safeClientName,
+    clientEmail: safeClientEmail,
     packageId: pkg.id,
-    packageName: inc.package_name.toUpperCase(),
+    packageName: (safePackageName || pkg.name).toUpperCase(),
     lockedPrice: Math.round(cents) / 100,
     progress: computeIncaricoProgress(inc),
     status: mapIncaricoStatusToProjectStatus(inc),
-    deliveryDate: inc.created_at.slice(0, 10),
+    deliveryDate: safeCreatedAt.slice(0, 10),
     accessToken: inc.access_token,
     deliveryLink: inc.delivery_link ?? undefined,
     depositPaidAt: inc.deposit_paid_at,
@@ -212,7 +235,11 @@ export function mapSupabaseIncaricoToProject(
 }
 
 export function mapSupabaseIncaricoToContract(inc: SupabaseIncaricoRow): AgencyContract {
-  const cents = inc.agreed_amount_cents ?? inc.base_amount_cents;
+  const safePackageName = (inc.package_name ?? '').trim() || 'PACCHETTO';
+  const safeClientName = (inc.client_name ?? '').trim() || 'Cliente';
+  const safeClientEmail = (inc.client_email ?? '').trim();
+  const safeCreatedAt = inc.created_at ?? new Date().toISOString();
+  const cents = inc.agreed_amount_cents ?? inc.base_amount_cents ?? 0;
   const status = inc.contract_signed_at
     ? 'firmato'
     : inc.agreed_amount_cents
@@ -222,16 +249,16 @@ export function mapSupabaseIncaricoToContract(inc: SupabaseIncaricoRow): AgencyC
   return {
     id: `ctr_${inc.id}`,
     projectId: inc.id,
-    projectTitle: `${inc.client_name} — ${inc.package_name.toUpperCase()}`,
-    clientName: inc.client_name,
-    clientEmail: inc.client_email,
-    packageName: inc.package_name.toUpperCase(),
+    projectTitle: `${safeClientName} — ${safePackageName.toUpperCase()}`,
+    clientName: safeClientName,
+    clientEmail: safeClientEmail,
+    packageName: safePackageName.toUpperCase(),
     amount: Math.round(cents) / 100,
     status,
     signature: inc.contract_signature,
     signedAt: inc.contract_signed_at,
-    privatePath: `/progetto/${inc.access_token}`,
-    updatedAt: inc.contract_signed_at ?? inc.created_at,
+    privatePath: inc.access_token ? `/progetto/${inc.access_token}` : undefined,
+    updatedAt: inc.contract_signed_at ?? safeCreatedAt,
   };
 }
 
@@ -242,35 +269,38 @@ export function buildClientsFromSupabaseData(
   const byEmail = new Map<string, ClientRecord>();
 
   for (const inc of incarichi) {
-    const emailKey = inc.client_email.toLowerCase();
+    const safeEmail = (inc.client_email ?? '').trim();
+    const emailKey = safeEmail.toLowerCase() || `inc_${inc.id}`;
     if (!byEmail.has(emailKey)) {
       byEmail.set(emailKey, {
         id: emailKey,
-        name: inc.client_name,
-        email: inc.client_email,
+        name: (inc.client_name ?? '').trim() || safeEmail || 'Cliente',
+        email: safeEmail,
         phone: '',
         whatsappPhone: '',
-        createdAt: inc.created_at,
+        createdAt: inc.created_at ?? new Date().toISOString(),
       });
     }
   }
 
   for (const req of requests) {
-    const emailKey = req.email.toLowerCase();
+    const safeEmail = (req.email ?? '').trim();
+    const emailKey = safeEmail.toLowerCase() || `req_${req.id}`;
+    const safePhone = (req.phone ?? '').trim();
     const existing = byEmail.get(emailKey);
     if (!existing) {
       byEmail.set(emailKey, {
         id: emailKey,
-        name: req.name,
-        email: req.email,
-        phone: req.phone ?? '',
-        whatsappPhone: req.phone ?? '',
-        notes: req.message,
-        createdAt: req.created_at,
+        name: (req.name ?? '').trim() || safeEmail || 'Cliente',
+        email: safeEmail,
+        phone: safePhone,
+        whatsappPhone: safePhone,
+        notes: req.message ?? undefined,
+        createdAt: req.created_at ?? new Date().toISOString(),
       });
-    } else if (!existing.phone && req.phone) {
-      existing.phone = req.phone;
-      existing.whatsappPhone = req.phone;
+    } else if (!existing.phone && safePhone) {
+      existing.phone = safePhone;
+      existing.whatsappPhone = safePhone;
     }
   }
 

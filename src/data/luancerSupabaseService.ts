@@ -3,6 +3,7 @@ import { DEFAULT_PACKAGES } from '../lib/pricing';
 import {
   SITE_PACKAGE_NAMES,
   buildClientsFromSupabaseData,
+  mapLocalProjectStatusToIncarico,
   mapLocalRequestStatusToSite,
   mapSupabaseContactRequest,
   mapSupabaseIncaricoToContract,
@@ -18,6 +19,7 @@ import type {
   AgendaEvent,
   ClientRequest,
   PackageId,
+  ProjectStatus,
   RequestStatus,
 } from '../types/agency';
 
@@ -107,6 +109,20 @@ export async function updateRequestDeliveryLinkLive(
   }
 }
 
+export async function updateIncaricoStatusLive(
+  incaricoId: string,
+  status: ProjectStatus
+): Promise<void> {
+  const mappedStatus = mapLocalProjectStatusToIncarico(status);
+  const { error } = await supabase
+    .from('incarichi')
+    .update({ status: mappedStatus })
+    .eq('id', incaricoId);
+  if (error) {
+    throw new Error(error.message);
+  }
+}
+
 export async function insertRequestLive(req: ClientRequest): Promise<void> {
   const pkgName = SITE_PACKAGE_NAMES[req.packageId] ?? req.packageName;
   const { error } = await supabase.from('contact_requests').insert({
@@ -139,16 +155,26 @@ export async function createIncaricoFromRequestLive(
   const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
     req.id
   );
-  const { error: incError } = await supabase.from('incarichi').insert({
+  const basePayload = {
     access_token: accessToken,
-    ...(isUuid ? { contact_request_id: req.id } : {}),
     client_name: req.clientName,
     client_email: req.email,
     package_name: packageName,
     base_amount_cents: baseCents,
     agreed_amount_cents: agreedCents,
     status: 'trattativa',
+  };
+
+  let { error: incError } = await supabase.from('incarichi').insert({
+    ...basePayload,
+    ...(isUuid ? { contact_request_id: req.id } : {}),
   });
+
+  if (incError && isUuid && incError.message.includes('contact_request_id')) {
+    const retry = await supabase.from('incarichi').insert(basePayload);
+    incError = retry.error;
+  }
+
   if (incError) {
     throw new Error(incError.message);
   }

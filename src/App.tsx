@@ -11,11 +11,12 @@ import {
   insertRequestLive,
   savePackageDiscountLive,
   subscribeToLuancerRealtime,
+  updateIncaricoStatusLive,
   updateRequestDeliveryLinkLive,
   updateRequestStatusLive,
 } from './data/luancerSupabaseService';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
-import { DEFAULT_PACKAGES, convertRequestToProjectPayload } from './lib/pricing';
+import { DEFAULT_PACKAGES } from './lib/pricing';
 import { ALLOWED_OWNER_EMAIL, supabase } from './lib/supabaseClient';
 import type {
   AgencyProject,
@@ -69,7 +70,7 @@ function createEmptyStore(): AgencyStoreState {
     projects: [],
     clients: [],
     contracts: [],
-    agenda: agencyRepository.loadState().agenda,
+    agenda: agencyRepository.loadAgenda(),
     lastSyncedAt: new Date().toISOString(),
   };
 }
@@ -90,6 +91,7 @@ export default function App() {
   const [authError, setAuthError] = useState('');
   const [sessionEmail, setSessionEmail] = useState<string | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
   const [aiRequestId, setAiRequestId] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const isOnline = useOnlineStatus();
@@ -103,6 +105,7 @@ export default function App() {
 
   const syncFromLiveSite = useCallback(async () => {
     setIsSyncing(true);
+    setSyncError(null);
     try {
       const liveData = await fetchLiveAgencyData([]);
       setStore((prev) => ({
@@ -112,6 +115,7 @@ export default function App() {
     } catch (err: unknown) {
       const message =
         err instanceof Error ? err.message : 'Errore sincronizzazione luancerco.it';
+      setSyncError(message);
       showToast(message);
     } finally {
       setIsSyncing(false);
@@ -291,23 +295,6 @@ export default function App() {
       await syncFromLiveSite();
       showToast(`Incarico creato su luancerco.it per ${req.clientName}.`);
     } catch (err: unknown) {
-      commitLocalStore((prev) => {
-        const { project, client, isNewClient, contract } = convertRequestToProjectPayload(
-          req,
-          prev.clients
-        );
-        return {
-          ...prev,
-          requests: prev.requests.map((r) =>
-            r.id === req.id
-              ? { ...r, status: 'accettata', convertedProjectId: project.id }
-              : r
-          ),
-          projects: [project, ...prev.projects],
-          clients: isNewClient ? [client, ...prev.clients] : prev.clients,
-          contracts: [contract, ...prev.contracts],
-        };
-      });
       showToast(
         err instanceof Error
           ? `Errore creazione incarico: ${err.message}`
@@ -321,11 +308,27 @@ export default function App() {
     handleOpenFolder('modelli_ai');
   };
 
-  const handleUpdateProject = (projectId: string, patch: Partial<AgencyProject>) => {
+  const handleUpdateProject = async (
+    projectId: string,
+    patch: Partial<AgencyProject>
+  ) => {
     commitLocalStore((prev) => ({
       ...prev,
       projects: prev.projects.map((p) => (p.id === projectId ? { ...p, ...patch } : p)),
     }));
+
+    if (patch.status) {
+      try {
+        await updateIncaricoStatusLive(projectId, patch.status);
+        showToast('Stato progetto aggiornato su luancerco.it.');
+      } catch (err: unknown) {
+        showToast(
+          err instanceof Error
+            ? `Errore aggiornamento progetto: ${err.message}`
+            : 'Errore aggiornamento progetto.'
+        );
+      }
+    }
   };
 
   const handleUpdateContractStatus = (contractId: string, status: ContractStatus) => {
@@ -382,8 +385,9 @@ export default function App() {
     return (
       <AccessGate
         externalError={authError}
-        onAuthenticated={() => {
+        onAuthenticated={(email) => {
           setAuthError('');
+          setSessionEmail(email);
           setAuthStatus('authenticated');
           setSelectedFolderId('richieste');
         }}
@@ -440,6 +444,9 @@ export default function App() {
           <RequestsView
             requests={store.requests}
             packages={store.packages}
+            isSyncing={isSyncing}
+            syncError={syncError}
+            onSyncNow={() => void syncFromLiveSite()}
             onSaveDiscount={handleSaveDiscount}
             onUpdateStatus={handleUpdateRequestStatus}
             onSaveDeliveryLink={handleSaveDeliveryLink}

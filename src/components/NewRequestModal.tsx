@@ -33,16 +33,6 @@ export const NewRequestModal: React.FC<NewRequestModalProps> = ({
     selectedPackage.discountPercent
   );
 
-  const handlePrefillDemo = () => {
-    setClientName('Giulia Marchetti');
-    setCompanyName('Marchetti Home Design');
-    setEmail('giulia@marchettihome.it');
-    setPhone('+39 345 9087612');
-    setSource('luancerco.it');
-    setNotes('Richiesta dal modulo luancerco.it per nuovo sito catalogo showroom a Torino.');
-    setError('');
-  };
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!clientName.trim() || !email.trim() || !phone.trim()) {
@@ -110,17 +100,7 @@ export const NewRequestModal: React.FC<NewRequestModalProps> = ({
           </button>
         </div>
 
-        <div className="mt-3 flex justify-end">
-          <button
-            type="button"
-            onClick={handlePrefillDemo}
-            className="min-h-[36px] px-3 text-[11px] font-semibold uppercase tracking-[0.12em] border border-[#D0D3CE] bg-white hover:border-[#111111] text-[#3A3D39] rounded-[3px] cursor-pointer"
-          >
-            Compila esempio sito
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="mt-3 space-y-3.5">
+        <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label
@@ -134,7 +114,7 @@ export const NewRequestModal: React.FC<NewRequestModalProps> = ({
                 type="text"
                 value={clientName}
                 onChange={(e) => setClientName(e.target.value)}
-                placeholder="Es. Giulia Marchetti"
+                placeholder="Nome e cognome"
                 className="w-full min-h-[44px] px-3 bg-white border border-[#D0D3CE] focus:border-[#111111] focus:outline-none rounded-[3px] text-sm"
               />
             </div>

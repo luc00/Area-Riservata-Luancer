@@ -28,6 +28,9 @@ import { NewRequestModal } from './NewRequestModal';
 interface RequestsViewProps {
   requests: ClientRequest[];
   packages: AgencyPackage[];
+  isSyncing?: boolean;
+  syncError?: string | null;
+  onSyncNow?: () => void;
   onSaveDiscount: (packageId: PackageId, discountPercent: number) => void;
   onUpdateStatus: (requestId: string, status: RequestStatus) => void;
   onSaveDeliveryLink: (requestId: string, deliveryLink: string) => void;
@@ -56,6 +59,9 @@ const FILTER_OPTIONS: { value: 'tutte' | RequestStatus; label: string }[] = [
 export const RequestsView: React.FC<RequestsViewProps> = ({
   requests,
   packages,
+  isSyncing = false,
+  syncError = null,
+  onSyncNow,
   onSaveDiscount,
   onUpdateStatus,
   onSaveDeliveryLink,
@@ -167,14 +173,62 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
         </div>
       </div>
 
+      {/* Sync Error Banner */}
+      {syncError && (
+        <div
+          role="alert"
+          className="bg-[#FBEAEA] border border-[#DFB5B5] rounded-[4px] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+        >
+          <p className="text-xs text-[#7D1D1D] font-medium">
+            Errore sincronizzazione con luancerco.it: {syncError}
+          </p>
+          {onSyncNow && (
+            <button
+              type="button"
+              onClick={onSyncNow}
+              className="min-h-[40px] px-3.5 bg-white border border-[#DFB5B5] hover:border-[#7D1D1D] text-[11px] font-semibold uppercase tracking-[0.12em] text-[#7D1D1D] rounded-[3px] shrink-0 cursor-pointer"
+            >
+              Riprova
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Request Cards List */}
-      {filteredRequests.length === 0 ? (
+      {isSyncing && requests.length === 0 ? (
+        <div className="bg-[#FAFBF9] border border-[#D0D3CE] rounded-[4px] p-8 text-center">
+          <p className="text-sm font-medium text-[#111111]">
+            Caricamento richieste reali da luancerco.it...
+          </p>
+          <p className="text-xs text-[#5B6059] mt-1">
+            Connessione al database di luancerco.it in corso.
+          </p>
+        </div>
+      ) : requests.length === 0 ? (
+        <div className="bg-[#FAFBF9] border border-[#D0D3CE] rounded-[4px] p-8 text-center">
+          <p className="text-sm font-medium text-[#111111]">
+            Nessuna richiesta reale presente su luancerco.it al momento.
+          </p>
+          <p className="text-xs text-[#5B6059] mt-1">
+            Appena un cliente compila il modulo su luancerco.it comparirà qui in tempo reale.
+          </p>
+          {onSyncNow && (
+            <button
+              type="button"
+              onClick={onSyncNow}
+              className="mt-4 min-h-[44px] px-4 bg-white border border-[#D0D3CE] hover:border-[#111111] text-xs font-semibold uppercase tracking-[0.14em] text-[#111111] rounded-[3px] cursor-pointer"
+            >
+              Aggiorna ora
+            </button>
+          )}
+        </div>
+      ) : filteredRequests.length === 0 ? (
         <div className="bg-[#FAFBF9] border border-[#D0D3CE] rounded-[4px] p-8 text-center">
           <p className="text-sm font-medium text-[#111111]">
             Nessuna richiesta corrisponde ai filtri attuali.
           </p>
           <p className="text-xs text-[#5B6059] mt-1">
-            Modifica la ricerca oppure registra una nuova richiesta per luancerco.it.
+            Modifica la ricerca oppure mostra tutte le richieste reali ricevute da luancerco.it.
           </p>
           <button
             type="button"

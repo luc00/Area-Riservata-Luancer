@@ -4,6 +4,7 @@ import { DEFAULT_PACKAGES } from './pricing';
 import {
   SITE_PACKAGE_NAMES,
   buildClientsFromSupabaseData,
+  mapLocalProjectStatusToIncarico,
   mapLocalRequestStatusToSite,
   mapSiteRequestStatusToLocal,
   mapSupabaseContactRequest,
@@ -47,6 +48,11 @@ test('status mappers translate between luancerco.it Supabase statuses and local 
   assert.equal(mapLocalRequestStatusToSite('preventivo_inviato'), 'in corso');
   assert.equal(mapLocalRequestStatusToSite('accettata'), 'cliente');
   assert.equal(mapLocalRequestStatusToSite('archiviata'), 'chiusa');
+
+  assert.equal(mapLocalProjectStatusToIncarico('in_corso'), 'trattativa');
+  assert.equal(mapLocalProjectStatusToIncarico('revisione'), 'revisione');
+  assert.equal(mapLocalProjectStatusToIncarico('pronto_consegna'), 'completato');
+  assert.equal(mapLocalProjectStatusToIncarico('consegnato'), 'completato');
 });
 
 test('mapSupabaseContactRequest maps contact_requests row with discounted price and delivery link', () => {
@@ -77,6 +83,70 @@ test('mapSupabaseContactRequest maps contact_requests row with discounted price 
   assert.equal(mapped.status, 'nuova');
   assert.equal(mapped.sourcePage, '/prezzi');
   assert.equal(mapped.deliveryLink, 'https://demo.luancerco.it');
+});
+
+test('mappers handle nullable or incomplete Supabase fields gracefully without throwing', () => {
+  const mapped = mapSupabaseContactRequest(
+    {
+      id: 'uuid-null',
+      name: '' as string,
+      email: null as unknown as string,
+      phone: null,
+      service: null,
+      message: '',
+      status: 'new',
+      source_page: null,
+      desired_date: null,
+      delivery_link: null,
+      created_at: null as unknown as string,
+    },
+    DEFAULT_PACKAGES,
+    [
+      {
+        id: 'inc-null',
+        access_token: 'tok',
+        client_name: null as unknown as string,
+        client_email: null as unknown as string,
+        package_name: null as unknown as string,
+        base_amount_cents: 29000,
+        agreed_amount_cents: null,
+        status: 'trattativa',
+        delivery_link: null,
+        contract_signed_at: null,
+        contract_signature: null,
+        contract_version: null,
+        deposit_paid_at: null,
+        balance_paid_at: null,
+        created_at: null as unknown as string,
+      },
+    ]
+  );
+
+  assert.equal(mapped.clientName, 'Cliente senza nome');
+  assert.equal(mapped.phone, '');
+  assert.equal(mapped.packageId, 'sito_aziendale');
+
+  const proj = mapSupabaseIncaricoToProject(
+    {
+      id: 'inc-null',
+      access_token: 'tok',
+      client_name: null as unknown as string,
+      client_email: null as unknown as string,
+      package_name: null as unknown as string,
+      base_amount_cents: 29000,
+      agreed_amount_cents: null,
+      status: 'trattativa',
+      delivery_link: null,
+      contract_signed_at: null,
+      contract_signature: null,
+      contract_version: null,
+      deposit_paid_at: null,
+      balance_paid_at: null,
+      created_at: null as unknown as string,
+    },
+    DEFAULT_PACKAGES
+  );
+  assert.equal(proj.clientName, 'Cliente');
 });
 
 test('mapSupabaseIncaricoToProject and Contract convert cents to Euro and preserve signature status', () => {

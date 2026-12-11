@@ -63,7 +63,11 @@ export const DesktopCanvas: React.FC<DesktopCanvasProps> = ({
       origY: pos.yPercent,
       moved: false,
     };
-    e.currentTarget.setPointerCapture(e.pointerId);
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Synthetic or touch-emulated pointer events may not have an active capturable pointerId
+    }
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
@@ -83,19 +87,31 @@ export const DesktopCanvas: React.FC<DesktopCanvasProps> = ({
     onUpdatePosition(drag.id, nextX, nextY);
   };
 
+  const didHandlePointerUpRef = useRef(false);
+  const suppressNextClickRef = useRef(false);
+
   const handlePointerUp = (
     e: React.PointerEvent<HTMLButtonElement>,
     folderId: DesktopFolderId
   ) => {
     const drag = dragStateRef.current;
-    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-      e.currentTarget.releasePointerCapture(e.pointerId);
+    try {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      // ignore if pointer already released
     }
     dragStateRef.current = null;
     setDraggingId(null);
 
     if (!drag || !drag.moved) {
+      didHandlePointerUpRef.current = true;
+      suppressNextClickRef.current = false;
       onSelectAndOpenFolder(folderId);
+    } else {
+      didHandlePointerUpRef.current = false;
+      suppressNextClickRef.current = true;
     }
   };
 
@@ -145,6 +161,15 @@ export const DesktopCanvas: React.FC<DesktopCanvasProps> = ({
               onPointerUp={(e) => handlePointerUp(e, folder.id)}
               onClick={(e) => {
                 e.stopPropagation();
+                if (suppressNextClickRef.current) {
+                  suppressNextClickRef.current = false;
+                  return;
+                }
+                if (didHandlePointerUpRef.current) {
+                  didHandlePointerUpRef.current = false;
+                  return;
+                }
+                onSelectAndOpenFolder(folder.id);
               }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
